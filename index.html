@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Writing Correction</title>
+  <style>
+    :root {
+      --primary-color: #1a73e8;
+      --secondary-color: #34a853;
+      --accent-color: #f39c12;
+      --bg-color: #f0f2f5;
+      --text-color: #333;
+    }
+
+    body { 
+      font-family: 'Helvetica Neue', Arial, sans-serif; 
+      margin: 0; 
+      display: flex; 
+      justify-content: center; 
+      align-items: center; 
+      min-height: 100vh; 
+      background-color: var(--bg-color); 
+      color: var(--text-color); 
+      padding: 20px;
+      box-sizing: border-box;
+    }
+    
+    .card { 
+      background: white; 
+      padding: 25px; 
+      border-radius: 16px; 
+      box-shadow: 0 10px 25px rgba(0,0,0,0.08); 
+      width: 100%; 
+      max-width: 500px; 
+    }
+
+    h2 { 
+      text-align: center; 
+      color: var(--primary-color); 
+      margin-top: 0;
+      margin-bottom: 25px; 
+      font-size: 24px;
+    }
+
+    /* 入力フォーム */
+    label { 
+      font-size: 13px; 
+      font-weight: bold; 
+      color: #5f6368; 
+      display: block; 
+      margin-bottom: 6px; 
+    }
+    
+    input { 
+      width: 100%; 
+      padding: 12px; 
+      margin-bottom: 18px; 
+      border: 1px solid #dadce0; 
+      border-radius: 8px; 
+      box-sizing: border-box; 
+      font-size: 16px; 
+      background: #fafafa;
+    }
+    input:focus {
+      outline: none;
+      border-color: var(--primary-color);
+      background: white;
+    }
+
+    /* カメラエリア */
+    #camera-container { 
+      width: 100%; 
+      margin-bottom: 15px; 
+      display: none; 
+      text-align: center; 
+      position: relative;
+    }
+    video, canvas { 
+      width: 100%; 
+      border-radius: 12px; 
+      background: #000; 
+      min-height: 250px; 
+      object-fit: cover;
+    }
+    #canvas { display: none; border: 3px solid var(--secondary-color); box-sizing: border-box; }
+    
+    /* ボタン */
+    button { 
+      width: 100%; 
+      padding: 14px; 
+      border: none; 
+      border-radius: 8px; 
+      font-size: 16px; 
+      font-weight: bold; 
+      cursor: pointer; 
+      margin-top: 10px; 
+      transition: all 0.2s; 
+    }
+    button:disabled { background-color: #e8eaed !important; color: #9aa0a6 !important; cursor: not-allowed; transform: none; }
+    button:active { transform: scale(0.98); }
+    
+    #btn-start-camera { background-color: #5f6368; color: white; }
+    #btn-capture { background-color: var(--primary-color); color: white; display: none; }
+    #btn-submit { background-color: var(--secondary-color); color: white; margin-top: 20px; box-shadow: 0 4px 6px rgba(52, 168, 83, 0.2); }
+    
+    /* 待機・ステータス */
+    #status-area { display: none; text-align: center; padding: 40px 20px; }
+    .loader { 
+      border: 4px solid #f3f3f3; 
+      border-top: 4px solid var(--primary-color); 
+      border-radius: 50%; 
+      width: 40px; 
+      height: 40px; 
+      animation: spin 1s linear infinite; 
+      margin: 0 auto 15px; 
+    }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+    /* 結果表示エリア */
+    #result-area { display: none; animation: fadeIn 0.5s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    .score-container { text-align: center; margin-bottom: 20px; }
+    .score-label { font-size: 14px; color: #555; font-weight: bold; }
+    .score-badge { font-size: 3.5em; color: #d93025; font-weight: 800; line-height: 1; }
+    
+    /* 評価テーブル */
+    .criteria-box {
+      background: #fff;
+      border: 1px solid #eee;
+      border-radius: 10px;
+      padding: 15px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.03);
+    }
+    .criteria-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .criteria-table td { padding: 8px 0; border-bottom: 1px dashed #eee; }
+    .criteria-table tr:last-child td { border-bottom: none; }
+    .c-name { color: #555; display: flex; align-items: center; gap: 8px; }
+    .c-score { text-align: right; font-weight: bold; color: #333; }
+
+    /* 各セクション */
+    .section-title { 
+      font-weight: bold; 
+      color: var(--primary-color); 
+      margin-top: 25px; 
+      margin-bottom: 8px; 
+      display: block; 
+      font-size: 15px;
+    }
+    
+    /* 採点理由ボックス */
+    .reason-box {
+      background: #f8f9fa;
+      border-left: 4px solid #5f6368;
+      padding: 12px;
+      border-radius: 4px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #444;
+      margin-bottom: 20px;
+    }
+
+    /* 原文ボックス */
+    pre { 
+      white-space: pre-wrap; 
+      background: #f8f9fa; 
+      padding: 15px; 
+      border-radius: 8px; 
+      border: 1px solid #eee; 
+      font-size: 14px; 
+      color: #333;
+      font-family: monospace;
+    }
+
+    /* フィードバック（HTMLテーブル用） */
+    .feedback-box { font-size: 14px; line-height: 1.6; }
+    .feedback-box table { width: 100%; border-collapse: collapse; margin: 10px 0; background: #fff; }
+    .feedback-box th, .feedback-box td { border: 1px solid #ddd; padding: 10px; text-align: left; vertical-align: top; }
+    .feedback-box th { background-color: #e8f0fe; color: var(--primary-color); white-space: nowrap; }
+    .feedback-box h4 { margin-top: 15px; margin-bottom: 5px; color: #d93025; font-size: 15px; }
+    .feedback-box ul { padding-left: 20px; margin: 5px 0; }
+    
+    /* リンクのスタイル（テーブル内の番号） */
+    .feedback-box a {
+      font-weight: bold;
+      color: var(--primary-color);
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    /* 質問機能エリア */
+    #deep-dive-btn { 
+      background-color: var(--accent-color); 
+      color: white; 
+      box-shadow: 0 4px 6px rgba(243, 156, 18, 0.2); 
+    }
+    #deep-dive-content { 
+      display: none; 
+      margin-top: 15px; 
+      padding: 15px; 
+      background: #fff8e1; 
+      border-left: 5px solid var(--accent-color); 
+      border-radius: 5px; 
+      font-size: 14px; 
+      line-height: 1.6;
+    }
+
+ /* --- ここから追加：番号リンクをボタン風にする --- */
+ .feedback-box td a {
+      display: inline-block;
+      background-color: #e8f0fe;
+      color: var(--primary-color);
+      padding: 2px 8px;
+      border-radius: 4px;
+      text-decoration: none;
+      border: 1px solid var(--primary-color);
+      transition: all 0.2s;
+    }
+    .feedback-box td a:hover {
+      background-color: var(--primary-color);
+      color: white;
+    }
+    /* --- ここまで追加 --- */
+ </style>
+</head>
+<body>
+
+<div class="card">
+  <h2>Writing Correction</h2>
+  
+  <div id="input-fields">
+    <label>学籍番号 (半角4桁)</label>
+    <input type="text" id="studentId" placeholder="1234" maxlength="4" oninput="validate()">
+    
+    <label>氏名</label>
+    <input type="text" id="studentName" placeholder="例: 山田 太郎" oninput="validate()">
+
+    <label>英作文のトピック</label>
+    <input type="text" id="topic" placeholder="例: My Summer Vacation" oninput="validate()">
+
+    <button type="button" id="btn-start-camera" onclick="startCamera()">📷 カメラを起動する</button>
+
+    <div id="camera-container">
+      <video id="video" autoplay playsinline></video>
+      <canvas id="canvas"></canvas>
+      <button type="button" id="btn-capture" onclick="takePhoto()">📸 写真を撮る</button>
+    </div>
+
+    <button type="button" id="btn-submit" onclick="uploadData()" disabled>📤 添削を依頼する</button>
+  </div>
+
+  <div id="status-area">
+    <div class="loader"></div>
+    <p><strong>送信完了しました！</strong></p>
+    <p style="font-size: 13px; color: #666;">
+      AI教員がCEFR A2レベル基準で<br>厳格に採点・分析しています。<br>
+      約20〜30秒ほどお待ちください...
+    </p>
+  </div>
+
+  <div id="result-area">
+    <div class="score-container">
+      <div class="score-label">総合スコア (Total Score)</div>
+      <div class="score-badge"><span id="resScore"></span></div>
+    </div>
+    
+    <div class="criteria-box">
+      <table class="criteria-table">
+        <tr>
+          <td><span class="c-name">💡 内容 (Content)</span></td>
+          <td class="c-score"><span id="s_content"></span> / 5.0</td>
+        </tr>
+        <tr>
+          <td><span class="c-name">🔗 一貫性 (Coherence)</span></td>
+          <td class="c-score"><span id="s_coherence"></span> / 5.0</td>
+        </tr>
+        <tr>
+          <td><span class="c-name">⚖️ 文法 (Grammar)</span></td>
+          <td class="c-score"><span id="s_grammar"></span> / 5.0</td>
+        </tr>
+      </table>
+    </div>
+
+    <span class="section-title">💬 採点理由 (AI Teacher's Comment)</span>
+    <div id="resReason" class="reason-box"></div>
+
+    <span class="section-title">📝 あなたの原文 (OCR)</span>
+    <pre id="resOriginal"></pre>
+    
+    <span class="section-title">👩‍🏫 添削とアドバイス</span>
+    <div id="resFeedback" class="feedback-box"></div>
+
+    <span class="section-title">❓ AI先生に質問する</span>
+    <div style="display: flex; gap: 8px; margin-top: 10px;">
+      <input type="text" id="studentQuestion" placeholder="番号をクリックするか、質問を書いてね" style="margin-bottom: 0;">
+      <button type="button" id="deep-dive-btn" onclick="requestDeepDive()" style="margin-top: 0; width: 120px; font-size: 14px;">質問する</button>
+    </div>
+    
+    <div id="deep-dive-content">
+      <strong style="color: #d35400;">【AI先生からのヒント】</strong>
+      <div id="deep-dive-text" style="margin-top:10px;"></div>
+    </div>
+    <button onclick="location.reload()" style="background:#dadce0; color:#333; margin-top:30px;">🔄 新しく提出する</button>
+  </div>
+</div>
+
+<script>
+  // ★重要：デプロイしたGASのウェブアプリURLをここに貼り付けてください
+  const gasUrl = "https://script.google.com/macros/s/AKfycbwL-YbFr_qaBcVsR_T5A1KIj8lwjySEqJsSEvCNPCXA6pBlt5m0oHX0IelqpNeY1-AL/exec"; 
+
+  let photoData = null;
+  let stream = null;
+  const elements = {
+    video: document.getElementById('video'),
+    canvas: document.getElementById('canvas'),
+    inputFields: document.getElementById('input-fields'),
+    statusArea: document.getElementById('status-area'),
+    resultArea: document.getElementById('result-area'),
+    btnSubmit: document.getElementById('btn-submit')
+  };
+
+  // カメラ起動
+  async function startCamera() {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ 
+        video: { facingMode: "environment" } 
+      });
+      elements.video.srcObject = stream;
+      document.getElementById('btn-start-camera').style.display = 'none';
+      document.getElementById('camera-container').style.display = 'block';
+      document.getElementById('btn-capture').style.display = 'block';
+    } catch (err) {
+      alert("カメラの起動に失敗しました。ブラウザの設定を確認してください。");
+    }
+  }
+
+  // 撮影
+  function takePhoto() {
+    const ctx = elements.canvas.getContext('2d');
+    elements.canvas.width = elements.video.videoWidth;
+    elements.canvas.height = elements.video.videoHeight;
+    ctx.drawImage(elements.video, 0, 0);
+    photoData = elements.canvas.toDataURL('image/jpeg');
+    
+    elements.video.style.display = 'none';
+    elements.canvas.style.display = 'block';
+    document.getElementById('btn-capture').innerText = "🔄 撮り直す";
+    validate();
+  }
+
+  // バリデーション
+  function validate() {
+    const id = document.getElementById('studentId').value;
+    const name = document.getElementById('studentName').value;
+    const topic = document.getElementById('topic').value;
+    elements.btnSubmit.disabled = !(/^\d{4}$/.test(id) && name && topic && photoData);
+  }
+
+  // 提出処理
+  async function uploadData() {
+    elements.inputFields.style.display = 'none';
+    elements.statusArea.style.display = 'block';
+    if (stream) stream.getTracks().forEach(t => t.stop());
+
+    const payload = {
+      action: 'submit',
+      studentId: document.getElementById('studentId').value,
+      studentName: document.getElementById('studentName').value,
+      topic: document.getElementById('topic').value,
+      image: photoData
+    };
+
+    try {
+      const response = await fetch(gasUrl, {
+        method: "POST",
+        body: JSON.stringify(payload)
+      });
+      
+      const res = await response.json();
+      if(res.error) throw new Error(res.error);
+
+      elements.statusArea.style.display = 'none';
+      elements.resultArea.style.display = 'block';
+
+      document.getElementById('resScore').innerText = res.score;
+      document.getElementById('s_content').innerText = Number(res.score_content).toFixed(1);
+      document.getElementById('s_coherence').innerText = Number(res.score_coherence).toFixed(1);
+      document.getElementById('s_grammar').innerText = Number(res.score_grammar).toFixed(1);
+
+      document.getElementById('resReason').innerText = res.reason;
+      document.getElementById('resOriginal').innerText = res.original;
+      document.getElementById('resFeedback').innerHTML = res.feedback; 
+
+    } catch (err) {
+      console.error(err);
+      alert("エラーが発生しました: " + err.message);
+      location.reload();
+    }
+  }
+
+  // --- 追加機能：テーブルの番号がクリックされた時の処理 ---
+  function fillQuestion(num) {
+    const input = document.getElementById('studentQuestion');
+    input.value = `添削番号${num}について、もう少しヒントをください。`;
+    input.focus();
+    // ここで自動送信させたい場合は requestDeepDive(); を実行してもOK
+  }
+
+  // --- 追加機能：質問を送信する処理 ---
+  async function requestDeepDive() {
+    const questionInput = document.getElementById('studentQuestion');
+    const question = questionInput.value;
+    const btn = document.getElementById('deep-dive-btn');
+    const displayArea = document.getElementById('deep-dive-content');
+    const textArea = document.getElementById('deep-dive-text');
+
+    if (!question) {
+      alert("質問を入力するか、上の表の番号をクリックしてください。");
+      return;
+    }
+
+    btn.innerText = "考え中...";
+    btn.disabled = true;
+
+    // 現在の画面情報をまとめて送る
+    const payload = {
+      action: 'deep_dive',
+      question: question,
+      original: document.getElementById('resOriginal').innerText,
+      feedback: document.getElementById('resFeedback').innerHTML, // HTML構造ごと送ることでAIが文脈を理解しやすくする
+      topic: document.getElementById('topic').value
+    };
+
+    try {
+      const response = await fetch(gasUrl, {
+        method: "POST",
+        body: JSON.stringify(payload)
+      });
+      const text = await response.json(); // GASからはJSON文字列が返る想定
+
+      textArea.innerHTML = text.replace(/\n/g, '<br>');
+      displayArea.style.display = 'block';
+      
+      // 送信後はリセットして次の質問をしやすくする
+      btn.innerText = "続けて質問";
+      btn.disabled = false;
+      questionInput.value = ""; 
+
+    } catch (err) {
+      alert("回答の取得に失敗しました。");
+      btn.innerText = "質問する";
+      btn.disabled = false;
+    }
+  }
+</script>
+</body>
+</html>
